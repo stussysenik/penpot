@@ -52,3 +52,20 @@
   ;; scalar the same way the router does instead of crashing on it.
   (t/is (= :dashboard
            (static/screen-kind {:screen ["dashboard-recent" "dashboard-recent"]}))))
+
+(t/deftest back-link-prefers-the-file-team
+  ;; Regression test (penpot/penpot#13141): an internal error while
+  ;; editing a team file must link to that team's dashboard, not to the
+  ;; user's personal projects. The file team wins over the profile
+  ;; default; the label follows the team actually linked to.
+  (t/testing "file team wins over the profile default"
+    (t/is (= {:team-id :file-team :scope :file}
+             (static/back-link :file-team :default-team))))
+
+  (t/testing "no file team falls back to the profile default"
+    (t/is (= {:team-id :default-team :scope :default}
+             (static/back-link nil :default-team))))
+
+  (t/testing "no team at all keeps a nil target"
+    (t/is (= {:team-id nil :scope :default}
+             (static/back-link nil nil)))))
