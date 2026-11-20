@@ -3297,6 +3297,10 @@ msgstr ""
 msgid "labels.internal-error.main-message"
 msgstr "Error interno"
 
+#: src/app/main/ui/static.cljs:72
+msgid "labels.internal-error.go-team-page"
+msgstr "Ir a la página del equipo"
+
 #: src/app/main/ui/onboarding/questions.cljs:164
 msgid "labels.invision"
 msgstr "InVision"

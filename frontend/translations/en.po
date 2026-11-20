@@ -3243,6 +3243,10 @@ msgstr "You can retry the operation or contact support to report the error."
 msgid "labels.internal-error.main-message"
 msgstr "Internal Error"
 
+#: src/app/main/ui/static.cljs:72
+msgid "labels.internal-error.go-team-page"
+msgstr "Go to team page"
+
 #: src/app/main/ui/onboarding/questions.cljs:164
 msgid "labels.invision"
 msgstr "InVision"

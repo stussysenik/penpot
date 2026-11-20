@@ -40,16 +40,25 @@
 ;; FIXME: this is a workaround until we export this class on beicon library
 (def TimeoutError rxjs/TimeoutError)
 
+(defn back-link
+  "The dashboard the exception header returns to, and the scope its label
+  names. A failure while editing a team file goes back to that team; with
+  no file team the profile default wins. A nil target keeps the root nav."
+  [file-team-id default-team-id]
+  (if (some? file-team-id)
+    {:team-id file-team-id :scope :file}
+    {:team-id default-team-id :scope :default}))
+
 (mf/defc error-container*
-  [{:keys [children]}]
+  [{:keys [team-id children]}]
   (let [profile     (mf/deref refs/profile)
         profile-id  (:id profile)
+        back        (back-link team-id (:default-team-id profile))
         on-nav-root (mf/use-fn
-                     (mf/deps profile-id profile)
+                     (mf/deps back)
                      (fn []
-                       (if (and profile-id (some? (:default-team-id profile)))
-                         (st/emit! (dcm/go-to-dashboard-recent
-                                    :team-id (:default-team-id profile)))
+                       (if (some? (:team-id back))
+                         (st/emit! (dcm/go-to-dashboard-recent :team-id (:team-id back)))
                          (st/emit! (rt/nav-root)))))]
     [:section {:class (stl/css :exception-layout)}
      [:button
@@ -58,7 +67,10 @@
       [:> raw-svg* {:id "penpot-logo-icon" :class (stl/css :penpot-logo)}]
       (when profile-id
         [:div {:class (stl/css :go-back-wrapper)}
-         [:> icon* {:icon-id i/arrow :class (stl/css :back-arrow)}] [:span (tr "not-found.no-permission.go-dashboard")]])]
+         [:> icon* {:icon-id i/arrow :class (stl/css :back-arrow)}]
+         [:span (if (= :file (:scope back))
+                  (tr "labels.internal-error.go-team-page")
+                  (tr "not-found.no-permission.go-dashboard"))]])]
      [:div {:class (stl/css :deco-before)} [:> raw-svg* {:id "logo-error-screen"}]]
      (when-not profile-id
        [:button {:class (stl/css :login-header)
@@ -389,7 +401,7 @@
        (tr "labels.reload-page")]]]))
 
 (mf/defc internal-error*
-  [{:keys [on-reset report] :as props}]
+  [{:keys [on-reset report team-id] :as props}]
   (let [report-uri (mf/use-ref nil)
         on-reset   (or on-reset #(st/emit! (rt/assign-exception nil)))
 
@@ -422,7 +434,7 @@
           (fn []
             (wapi/revoke-uri uri)))))
 
-    [:> error-container* {}
+    [:> error-container* {:team-id team-id}
      [:div {:class (stl/css :main-message)} (tr "labels.internal-error.main-message")]
 
      [:div {:class (stl/css :desc-message)}
@@ -454,7 +466,8 @@
                   (->> (rp/cmd! :get-file-info {:id (:file-id path-params)})
                        (rx/map (fn [info]
                                  {:loaded true
-                                  :file-id (:id info)})))
+                                  :file-id (:id info)
+                                  :team-id (some-> (:team-id path-params) uuid/parse*)})))
 
                   (:team-id path-params)
                   (->> (rp/cmd! :get-team-info {:id (:team-id path-params)})
@@ -658,6 +671,8 @@
 
         profile     (mf/deref refs/profile)
 
+        section-props (assoc props :team-id (:team-id info))
+
         auth-error? (= type :authentication)
         not-found?  (= type :not-found)
 
@@ -708,6 +723,6 @@
                                   :is-default (:team-default info)
                                   :profile profile
                                   :is-workspace workspace?}]]
-            [:> exception-section* props])))
+            [:> exception-section* section-props])))
 
-      [:> exception-section* props])))
+      [:> exception-section* section-props])))
